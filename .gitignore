@@ -1,0 +1,26 @@
+# Python & uv environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Secrets & environment variables
+.env
+.env.*
+*.pem
+*.key
+
+# OS & Editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Heavy local vector indices / raw downloaded corpora (keep benchmark JSONs)
+*.faiss
+*.npy
+*.pkl
+data/raw/
+data/index/
