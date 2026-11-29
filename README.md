@@ -1,4 +1,4 @@
-# 🩺 RAG Context Surgeon (`RAG-Context-Optimizer`)
+#  RAG Context Surgeon (`RAG-Context-Optimizer`)
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
@@ -11,7 +11,7 @@
 
 ---
 
-## ✨ Key Features
+## Key Features
 
 - **Hybrid RRF Retrieval (Dense + Lexical):** Fuses semantic dense vectors (`BAAI/bge-small-en-v1.5` via FAISS) with exact keyword matching (`BM25Okapi`) using Reciprocal Rank Fusion ($k=60$) to achieve **94.7% recall** across multi-hop queries.
 - **Multi-Hop Entity-Bridge Reranking:** Solves a primary failure mode of single-pass cross-encoders where 2nd-hop documents lack lexical overlap with the initial query. Automatically detects entity titles referenced inside top-ranked seed passages and boosts matching candidates (`+4.5` logit boost) so 2nd-hop evidence survives reranking.
@@ -35,7 +35,7 @@
 <img width="1440" height="900" alt="Screenshot 2026-11-28 at 6 05 09 PM" src="https://github.com/user-attachments/assets/03a2bbb5-c8db-4302-9bf5-4a8036f98dd2" />
 
 
-## 🏗️ System Architecture
+## System Architecture
 
 <img width="2752" height="1536" alt="Gemini_Generated_Image_5payup5payup5pay" src="https://github.com/user-attachments/assets/27e29e01-8461-409a-9e8f-ad813be117d0" />
 
@@ -71,7 +71,7 @@ RAG-Context-Optimizer/
         └── generator.py                # Grounded OpenAI answer generator & abstention check
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - **Python 3.12+**
@@ -109,7 +109,7 @@ uv run python scripts/eval_e2e.py
 ```
 
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technologies |
 |---|---|
