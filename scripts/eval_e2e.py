@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 from context_surgeon.dataset import load_corpus, load_queries
@@ -9,14 +10,28 @@ from context_surgeon.retrievers.dense import DenseRetriever
 from context_surgeon.retrievers.hybrid import HybridRetriever
 from context_surgeon.surgeon import ContextSurgeon
 
-SAMPLE_SIZE = 30
-RESULTS_PATH = Path("data/benchmark/e2e_results.json")
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="End-to-end LLM benchmark for RAG Context Surgeon")
+    parser.add_argument("--offset", type=int, default=0, help="Start index in queries.jsonl (default: 0)")
+    parser.add_argument("--sample-size", type=int, default=30, help="Number of queries to evaluate (default: 30)")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("data/benchmark/e2e_results.json"),
+        help="Path to save detailed JSON results",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
+    args = parse_args()
     corpus = load_corpus()
     doc_lookup = {d.doc_id: d for d in corpus}
-    queries = load_queries()[:SAMPLE_SIZE]
+
+    all_queries = load_queries()
+    queries = all_queries[args.offset : args.offset + args.sample_size]
+    total = len(queries)
 
     dense = DenseRetriever(corpus)
     bm25 = BM25Retriever(corpus)
@@ -34,7 +49,7 @@ def main() -> None:
     detailed_records = []
 
     for idx, q in enumerate(queries, start=1):
-        print(f"[{idx}/{SAMPLE_SIZE}] {q.text[:65]}...", flush=True)
+        print(f"[{idx}/{total} | Q#{args.offset + idx}] {q.text[:65]}...", flush=True)
         gold_docs = [doc_lookup[did] for did in q.relevant_doc_ids if did in doc_lookup]
 
         # Pipeline C: Raw Hybrid RRF (top-10)
@@ -65,29 +80,31 @@ def main() -> None:
             "hybrid_answer": gen_c.answer,
             "hybrid_score": verdict_c.score,
             "hybrid_prompt_tokens": gen_c.prompt_tokens,
+            "hybrid_latency_ms": gen_c.latency_ms,
             "surgeon_answer": gen_e.answer,
             "surgeon_score": verdict_e.score,
             "surgeon_prompt_tokens": gen_e.prompt_tokens,
+            "surgeon_latency_ms": gen_e.latency_ms,
             "surgeon_compressed_context": surg_out.compressed_context,
         })
 
-    RESULTS_PATH.write_text(json.dumps(detailed_records, indent=2), encoding="utf-8")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(detailed_records, indent=2), encoding="utf-8")
 
     print("\n" + "=" * 96)
-    print(f"END-TO-END LLM BENCHMARK ({SAMPLE_SIZE} Multi-Hop Queries | gpt-4o-mini)")
+    print(f"END-TO-END LLM BENCHMARK (Queries {args.offset + 1}..{args.offset + total} | gpt-4o-mini)")
     print("=" * 96)
     for key, s in summary.items():
-        n = len(queries)
         print(
             f"{key:<18} | "
-            f"Accuracy: {sum(s['correct'])/n*100:5.1f}% | "
-            f"Avg Score: {sum(s['scores'])/n:.2f}/5 | "
-            f"Prompt Tokens: {sum(s['prompt_tokens'])/n:6.1f} | "
+            f"Accuracy: {sum(s['correct'])/total*100:5.1f}% | "
+            f"Avg Score: {sum(s['scores'])/total:.2f}/5 | "
+            f"Prompt Tokens: {sum(s['prompt_tokens'])/total:6.1f} | "
             f"Total Cost: ${sum(s['cost']):.4f} | "
-            f"LLM Lat: {sum(s['latency'])/n:6.1f} ms"
+            f"LLM Lat: {sum(s['latency'])/total:6.1f} ms"
         )
     print("=" * 96)
-    print(f"Detailed per-query logs saved to {RESULTS_PATH}")
+    print(f"Detailed per-query logs saved to {args.output}")
 
 
 if __name__ == "__main__":
